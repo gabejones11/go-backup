@@ -1,4 +1,6 @@
 # .goreleaser.yml
+version: 2
+
 # Build customization
 builds:
   - env:
