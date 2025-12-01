@@ -3,6 +3,7 @@ module github.com/gabejones11/go-cloud-backup-cli
 go 1.25.4
 
 require (
+	github.com/c-bata/go-prompt v0.2.6
 	github.com/spf13/cobra v1.10.1
 	golang.org/x/oauth2 v0.33.0
 	google.golang.org/api v0.256.0
@@ -12,7 +13,6 @@ require (
 	cloud.google.com/go/auth v0.17.0 // indirect
 	cloud.google.com/go/auth/oauth2adapt v0.2.8 // indirect
 	cloud.google.com/go/compute/metadata v0.9.0 // indirect
-	github.com/c-bata/go-prompt v0.2.6 // indirect
 	github.com/felixge/httpsnoop v1.0.4 // indirect
 	github.com/go-logr/logr v1.4.3 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
