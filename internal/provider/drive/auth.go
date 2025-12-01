@@ -88,7 +88,7 @@ func getTokenFromWeb(ctx context.Context, config *oauth2.Config) (*oauth2.Token,
 	logger.Warning("First-time Google Drive authorization required.")
 	logger.Infoln("1) Open the following link in your browser:")
 	logger.Infoln("")
-	logger.Infoln(authURL)
+	fmt.Println(authURL)
 	logger.Infoln("")
 	logger.Infoln("2) Authorize the application. You will be redirected to %s and the tool will continue automatically.", redirectURL)
 	logger.Warning("------------------------------------------------------------------------")
