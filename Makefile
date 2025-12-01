@@ -12,6 +12,8 @@ all: build
 
 # Build the binary for the current OS/architecture
 build:
+	@echo "Tidying dependencies..."
+	@$(GOCMD) mod tidy
 	@echo "Building $(BINARY_NAME)..."
 	@$(GOBUILD) -o $(BINARY_NAME) $(CMD_PATH)
 	@echo "$(BINARY_NAME) built successfully."
