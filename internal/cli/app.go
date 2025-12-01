@@ -9,6 +9,8 @@ import (
 	"github.com/spf13/cobra"
 )
 
+var version = "1.0.0"
+
 // NewRootCmd creates a new root command for the application.
 // This is used to create a fresh command tree for both direct execution
 // and for each command run in the interactive shell.
