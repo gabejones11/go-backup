@@ -15,7 +15,7 @@ func RunShell(rootCmd *cobra.Command) {
 		executor(rootCmd),
 		completer(rootCmd),
 		prompt.OptionTitle("go-backup-cli"),
-		prompt.OptionPrefix("> "),
+		prompt.OptionPrefix("go-backup > "),
 		prompt.OptionPrefixTextColor(prompt.Yellow),
 	)
 	p.Run()
