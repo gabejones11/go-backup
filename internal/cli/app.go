@@ -47,6 +47,15 @@ func newBackupCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "backup [source-directory]",
 		Short: "Scan and back up a directory to Google Drive",
+		Long:  "Scans a local directory and uploads its contents to a folder in Google Drive, preserving the directory structure.",
+		Example: `  # Perform a backup of the '~/Documents/work' folder with the backup name 'WorkBackup'
+  go-backup backup ~/Documents/work -n "WorkBackup"
+
+  # Perform a dry run of a backup for the 'photos' directory
+  go-backup backup /path/to/photos --dry-run
+
+  # Back up the current directory with 8 concurrent upload workers
+  go-backup backup . --concurrency 8`,
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg.SourceDir = args[0]
