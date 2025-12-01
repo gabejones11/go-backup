@@ -9,13 +9,14 @@ import (
 	"github.com/spf13/cobra"
 )
 
-var version = "1.0.0"
-
-// rootCmd is the base command for the CLI.
-var rootCmd = &cobra.Command{
-	Use:   "go-backup",
-	Short: "Back up local directories to Google Drive",
-	Long: `go-backup is a CLI tool to scan local directories and back them up to Google Drive.
+// NewRootCmd creates a new root command for the application.
+// This is used to create a fresh command tree for both direct execution
+// and for each command run in the interactive shell.
+func NewRootCmd() *cobra.Command {
+	rootCmd := &cobra.Command{
+		Use:   "go-backup",
+		Short: "Back up local directories to Google Drive",
+		Long: `go-backup is a CLI tool to scan local directories and back them up to Google Drive.
 
 Common Command Examples:
   # Perform a backup of the '~/Documents/work' folder with the backup name 'WorkBackup'
@@ -24,28 +25,28 @@ Common Command Examples:
   # Perform a dry run of a backup for the 'photos' directory
   go-backup backup /path/to/photos --dry-run
 `,
-	// This function is executed when `go-backup` is called without any subcommands.
-	// It's the entry point for the interactive shell.
-	Run: func(cmd *cobra.Command, args []string) {
-		PrintBanner()
-		cmd.Help()
-		logger.Infoln("\nEntering interactive shell. Type 'exit' to leave.")
-		RunShell(cmd)
-	},
-}
+		// This function is executed when `go-backup` is called without any subcommands.
+		// It's the entry point for the interactive shell.
+		Run: func(cmd *cobra.Command, args []string) {
+			PrintBanner()
+			cmd.Help()
+			logger.Infoln("\nEntering interactive shell. Type 'exit' to leave.")
+			RunShell()
+		},
+	}
 
-// Execute is called from main() to run the root Cobra command.
-// It determines whether to run in direct execution mode or interactive mode.
-func Execute() error {
 	rootCmd.SilenceUsage = true
 	rootCmd.SilenceErrors = false
 	rootCmd.AddCommand(newBackupCmd())
 	rootCmd.AddCommand(newVersionCmd())
 
-	// Cobra's Execute function will automatically handle the logic:
-	// - If args are passed (e.g., `go-backup version`), it will run the subcommand.
-	// - If no args are passed, it will run the rootCmd's `Run` function.
-	return rootCmd.Execute()
+	return rootCmd
+}
+
+// Execute is called from main() to run the root Cobra command in direct execution mode.
+func Execute() error {
+	cmd := NewRootCmd()
+	return cmd.Execute()
 }
 
 func newBackupCmd() *cobra.Command {
