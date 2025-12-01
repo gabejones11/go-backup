@@ -1,0 +1,38 @@
+# .goreleaser.yml
+# Build customization
+builds:
+  - env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - windows
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+    main: ./cmd/go-cloud-backup-cli
+    binary: go-backup
+
+# Archive customization
+archives:
+  - format: tar.gz
+    # this name template makes the OS and Arch part of the filename.
+    name_template: "{{ .Binary }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    # tar.gz only support linux.
+    format_overrides:
+      - goos: windows
+        format: zip
+
+# Release customization
+releases:
+  - name_template: "{{ .ProjectName }} v{{ .Version }}"
+    # If you don't want to upload your binaries to GitHub, you can use this.
+    # disable: true
+
+# Changelog customization
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"

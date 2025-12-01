@@ -1,0 +1,173 @@
+package drive
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"os"
+	"path/filepath"
+	"time"
+
+	"golang.org/x/oauth2"
+	"golang.org/x/oauth2/google"
+	"google.golang.org/api/drive/v3"
+	"google.golang.org/api/option"
+)
+
+const (
+	credentialsFile = "client_secret_17354215146-g6nbg9npk42qhft1rrkdumk8oq35bfat.apps.googleusercontent.com.json"
+	tokenFile       = "token.json"
+	redirectURL     = "http://localhost:8080"
+	oauthState      = "state-token"
+)
+
+// newDriveService initializes a Google Drive client using OAuth2.
+// On first run, it will prompt you to authorize in the browser and
+// save a token to token.json. On later runs, it reuses that token.
+func newDriveService(ctx context.Context) (*drive.Service, error) {
+	b, err := os.ReadFile(credentialsFile)
+	if err != nil {
+		return nil, fmt.Errorf("unable to read client secret file %q: %w", credentialsFile, err)
+	}
+
+	// We request DriveFileScope (access to files created/used by this app),
+	// you can change to drive.DriveScope if you need full Drive access.
+	config, err := google.ConfigFromJSON(b, drive.DriveFileScope)
+	if err != nil {
+		return nil, fmt.Errorf("unable to parse client secret file to config: %w", err)
+	}
+
+	tok, err := tokenFromFile(tokenFile)
+	if err != nil {
+		// No saved token yet, go through browser auth.
+		tok, err = getTokenFromWeb(ctx, config)
+		if err != nil {
+			return nil, err
+		}
+		if err := saveToken(tokenFile, tok); err != nil {
+			return nil, err
+		}
+	}
+
+	client := config.Client(ctx, tok)
+	srv, err := drive.NewService(ctx, option.WithHTTPClient(client))
+	if err != nil {
+		return nil, fmt.Errorf("unable to retrieve Drive client: %w", err)
+	}
+	return srv, nil
+}
+
+func getTokenFromWeb(ctx context.Context, config *oauth2.Config) (*oauth2.Token, error) {
+	// Use a local redirect URL for the OAuth callback
+	config.RedirectURL = redirectURL
+
+	authURL := config.AuthCodeURL(oauthState, oauth2.AccessTypeOffline)
+
+	fmt.Println("------------------------------------------------------------------------")
+	fmt.Println("First-time Google Drive authorization required.")
+	fmt.Println("1) Open the following link in your browser:")
+	fmt.Println()
+	fmt.Println(authURL)
+	fmt.Println()
+	fmt.Println("2) Authorize the application. You will be redirected to", redirectURL, "and the tool will continue automatically.")
+	fmt.Println("------------------------------------------------------------------------")
+
+	codeCh := make(chan string, 1)
+	errCh := make(chan error, 1)
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("state") != oauthState {
+			http.Error(w, "state mismatch", http.StatusBadRequest)
+			errCh <- fmt.Errorf("oauth state mismatch")
+			return
+		}
+
+		code := r.URL.Query().Get("code")
+		if code == "" {
+			http.Error(w, "missing code", http.StatusBadRequest)
+			errCh <- fmt.Errorf("missing code in callback")
+			return
+		}
+
+		fmt.Fprintln(w, "Authentication complete. You can close this window and return to the terminal.")
+
+		codeCh <- code
+	})
+
+	srv := &http.Server{
+		Addr:    ":8080",
+		Handler: mux,
+	}
+
+	go func() {
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			errCh <- fmt.Errorf("local HTTP server error: %w", err)
+		}
+	}()
+
+	var code string
+	select {
+	case c := <-codeCh:
+		code = c
+	case err := <-errCh:
+		_ = shutdownServer(ctx, srv)
+		return nil, err
+	case <-ctx.Done():
+		_ = shutdownServer(context.Background(), srv)
+		return nil, fmt.Errorf("context canceled while waiting for OAuth callback: %w", ctx.Err())
+	}
+
+	if err := shutdownServer(ctx, srv); err != nil {
+		return nil, err
+	}
+
+	tok, err := config.Exchange(ctx, code)
+	if err != nil {
+		return nil, fmt.Errorf("unable to retrieve token from web: %w", err)
+	}
+	return tok, nil
+}
+
+func shutdownServer(ctx context.Context, srv *http.Server) error {
+	shutdownCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil && err != http.ErrServerClosed {
+		return fmt.Errorf("error shutting down local HTTP server: %w", err)
+	}
+	return nil
+}
+
+func tokenFromFile(path string) (*oauth2.Token, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+
+	var token oauth2.Token
+	if err := json.NewDecoder(f).Decode(&token); err != nil {
+		return nil, fmt.Errorf("unable to decode token from %s: %w", path, err)
+	}
+	return &token, nil
+}
+
+func saveToken(path string, token *oauth2.Token) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil && !os.IsExist(err) {
+		return fmt.Errorf("unable to create directory for token file: %w", err)
+	}
+
+	f, err := os.Create(path)
+	if err != nil {
+		return fmt.Errorf("unable to cache OAuth token: %w", err)
+	}
+	defer f.Close()
+
+	if err := json.NewEncoder(f).Encode(token); err != nil {
+		return fmt.Errorf("unable to encode token to %s: %w", path, err)
+	}
+
+	fmt.Printf("Saved OAuth token to %s\n", path)
+	return nil
+}
