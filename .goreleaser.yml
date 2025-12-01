@@ -26,10 +26,10 @@ archives:
         format: zip
 
 # Release customization
-releases:
-  - name_template: "{{ .ProjectName }} v{{ .Version }}"
-    # If you don't want to upload your binaries to GitHub, you can use this.
-    # disable: true
+release:
+  name_template: "{{ .ProjectName }} v{{ .Version }}"
+  # If you don't want to upload your binaries to GitHub, you can use this.
+  # disable: true
 
 # Changelog customization
 changelog:
