@@ -33,27 +33,29 @@ func executor(rootCmd *cobra.Command) func(s string) {
 		}
 
 		args := strings.Fields(s)
-		cmd, _, err := rootCmd.Find(args)
+		cmd, subArgs, err := rootCmd.Find(args)
 		if err != nil || cmd == nil {
 			fmt.Printf("Unknown command: %s\n", args[0])
 			return
 		}
 
-		// Find the command the user wants to execute
-		cmd, subArgs, err := rootCmd.Find(args)
-		if err != nil {
-			// This is a fallback for cobra's own error handling
-			// It's triggered when a command is not found.
-			fmt.Printf("Unknown command: %s\n", args[0])
+		// Manually parse flags for the specific command
+		if err := cmd.ParseFlags(subArgs); err != nil {
+			fmt.Fprintln(os.Stderr, err)
 			return
 		}
+		
+		// Get the arguments that are not flags
+		nonFlagArgs := cmd.Flags().Args()
 
-		// Set the arguments for the found command
-		cmd.SetArgs(subArgs)
-
-		// Execute the found command
-		if err := cmd.Execute(); err != nil {
-			fmt.Fprintln(os.Stderr, err)
+		// Directly invoke the command's Run function
+		// This bypasses cobra's lifecycle hooks which can cause issues in a shell.
+		if cmd.RunE != nil {
+			if err := cmd.RunE(cmd, nonFlagArgs); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+			}
+		} else if cmd.Run != nil {
+			cmd.Run(cmd, nonFlagArgs)
 		}
 	}
 }
