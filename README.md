@@ -16,7 +16,7 @@ There are two ways to install `go-cloud-backup-cli`:
 
 ### 1. From a GitHub Release (Recommended for most users)
 
-You can download the latest pre-compiled binary for your operating system from the [Releases page](https://github.com/gabejones11/go-cloud-backup-cli/releases).
+You can download the latest pre-compiled binary for your operating system from the [Releases page](https://github.com/gabejones11/go-backup/releases).
 
 1.  Download the appropriate archive for your system (e.g., `go-backup_1.0.0_Linux_x86_64.tar.gz`).
 2.  Extract the `go-backup` binary.
