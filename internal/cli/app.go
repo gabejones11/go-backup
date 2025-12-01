@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"os"
 	"runtime"
 
 	"github.com/spf13/cobra"
@@ -16,19 +17,25 @@ var rootCmd = &cobra.Command{
 	Use:   "go-backup",
 	Short: "Back up local directories to Google Drive",
 	Long:  "go-backup is a CLI tool to scan local directories and back them up to Google Drive.",
+	// This function is executed when `go-backup` is called without any subcommands.
+	// It's the entry point for the interactive shell.
 	Run: func(cmd *cobra.Command, args []string) {
 		PrintBanner()
-		cmd.Help()
+		RunShell(cmd)
 	},
 }
 
 // Execute is called from main() to run the root Cobra command.
+// It determines whether to run in direct execution mode or interactive mode.
 func Execute() error {
 	rootCmd.SilenceUsage = true
 	rootCmd.SilenceErrors = false
 	rootCmd.AddCommand(newBackupCmd())
 	rootCmd.AddCommand(newVersionCmd())
 
+	// Cobra's Execute function will automatically handle the logic:
+	// - If args are passed (e.g., `go-backup version`), it will run the subcommand.
+	// - If no args are passed, it will run the rootCmd's `Run` function.
 	return rootCmd.Execute()
 }
 
