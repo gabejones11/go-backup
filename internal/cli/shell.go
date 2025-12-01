@@ -31,39 +31,20 @@ func executor() func(s string) {
 			os.Exit(0)
 		}
 
-		// Create a fresh command tree for every execution to ensure statelessness
+		// Create a fresh command tree for every execution to ensure statelessness.
 		rootCmd := NewRootCmd()
 		args := strings.Fields(s)
 
-		// Find the command and its arguments
-		cmd, subArgs, err := rootCmd.Find(args)
-		if err != nil || cmd == nil {
-			rootCmd.SetArgs(args)
-			if err := rootCmd.Execute(); err != nil {
-				// This will catch cobra's "unknown command" error and print it.
-			}
-			return
-		}
+		// Set the arguments for the root command.
+		rootCmd.SetArgs(args)
 
-		// If the user just types the root command (e.g., "go-backup"), show help.
-		if cmd == rootCmd {
-			cmd.Help()
-			return
-		}
-
-		// Manually run argument validation before executing.
-		// This prevents cobra's default error handling from re-executing the root command.
-		if err := cmd.ValidateArgs(subArgs); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			fmt.Fprintln(os.Stderr, "")
-			cmd.Help()
-			return
-		}
-
-		// For any other valid command, set its args and execute it.
-		cmd.SetArgs(subArgs)
-		if err := cmd.Execute(); err != nil {
-			fmt.Fprintln(os.Stderr, err)
+		// Let cobra's Execute method handle finding the subcommand,
+		// parsing flags (with interspersed mode now enabled),
+		// validating arguments, and running the command.
+		// Cobra's own error handling will print the correct messages for
+		// unknown commands or incorrect arguments.
+		if err := rootCmd.Execute(); err != nil {
+			// Cobra handles printing the error, so we don't need to do anything here.
 		}
 	}
 }

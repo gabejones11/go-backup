@@ -89,6 +89,9 @@ func newBackupCmd() *cobra.Command {
 	cmd.Flags().BoolVar(&cfg.IgnoreHidden, "ignore-hidden", true, "Ignore hidden files and folders (starting with a dot)")
 	cmd.Flags().IntVar(&concurrency, "concurrency", defaultWorkers, fmt.Sprintf("Number of concurrent uploads (default %d)", defaultWorkers))
 
+	// Allow flags to be interspersed with positional arguments
+	cmd.Flags().SetInterspersed(true)
+
 	return cmd
 }
 
