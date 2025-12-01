@@ -6,7 +6,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gabejones11/go-cloud-backup-cli/internal/logger"
 	"github.com/gabejones11/go-cloud-backup-cli/internal/provider/drive"
 	"github.com/gabejones11/go-cloud-backup-cli/internal/scan"
 )
@@ -23,30 +22,30 @@ type Config struct {
 func RunBackup(cfg Config) error {
 	start := time.Now()
 
-	logger.Infoln("Starting backup scan...")
+	fmt.Printf("Starting backup scan...\n")
 
 	files, totalSize, err := scan.CollectFiles(cfg.SourceDir, cfg.IgnoreHidden)
 	if err != nil {
 		return fmt.Errorf("scan failed: %w", err)
 	}
 
-	logger.Success("Scan complete. Found %d files, total size %s",
+	fmt.Printf("Scan complete. Found %d files, total size %s\n",
 		len(files), scan.HumanSize(totalSize))
 
 	if len(files) == 0 {
-		logger.Warning("No files found. Nothing to do.")
+		fmt.Println("No files found. Nothing to do.")
 		return nil
 	}
 
-	logger.Infoln("\nFiles (relative paths under backup root):")
+	fmt.Println("\nFiles (relative paths under backup root):")
 	for _, f := range files {
-		logger.Infoln("  %s (%s)", f.RelPath, scan.HumanSize(f.Size))
+		fmt.Printf("  %s (%s)\n", f.RelPath, scan.HumanSize(f.Size))
 	}
 
-	logger.Infoln("\nElapsed (scan only): %s", time.Since(start))
+	fmt.Printf("\nElapsed (scan only): %s\n", time.Since(start))
 
 	if cfg.DryRun {
-		logger.Warning("\nDry run only. Skipping upload phase.")
+		fmt.Println("\nDry run only. Skipping upload phase.")
 		return nil
 	}
 
@@ -64,7 +63,7 @@ func RunBackup(cfg Config) error {
 		return fmt.Errorf("ensure remote root failed: %w", err)
 	}
 
-	logger.Infoln("\nStarting upload phase to remote root: %s", rootID)
+	fmt.Printf("\nStarting upload phase to remote root: %s\n", rootID)
 
 	workerCount := cfg.Concurrency
 	if workerCount <= 0 {
@@ -113,23 +112,19 @@ func RunBackup(cfg Config) error {
 
 	for res := range resultCh {
 		if res.Err != nil {
-			logger.Error("Upload failed for %s: %v", res.File.RelPath, res.Err)
+			fmt.Printf("Upload failed for %s: %v\n", res.File.RelPath, res.Err)
 			failed++
 		} else {
 			uploaded++
 		}
 
 		percent := float64(uploaded+failed) / float64(total) * 100
-		logger.Info("\rUploading files: %d/%d (%.1f%%)", uploaded+failed, total, percent)
+		fmt.Printf("\rUploading files: %d/%d (%.1f%%)", uploaded+failed, total, percent)
 	}
 
-	logger.Infoln("") // Newline after the progress bar
-	if failed > 0 {
-		logger.Warning("\nUploaded %d/%d files successfully. %d failed.", uploaded, total, failed)
-	} else {
-		logger.Success("\nUploaded %d/%d files successfully.", uploaded, total)
-	}
-	logger.Infoln("Total elapsed (scan + upload): %s", time.Since(start))
+	fmt.Println()
+	fmt.Printf("\nUploaded %d/%d files successfully. %d failed.\n", uploaded, total, failed)
+	fmt.Printf("Total elapsed (scan + upload): %s\n", time.Since(start))
 
 	return nil
 }

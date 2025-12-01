@@ -29,7 +29,7 @@ func New(ctx context.Context) (provider.Provider, error) {
 	return &DriveProvider{
 		srv:         srv,
 		folderCache: make(map[string]string),
-	},
+	}, nil
 }
 
 // EnsureRoot ensures there is a top-level folder for this backup name and returns its folder ID.
