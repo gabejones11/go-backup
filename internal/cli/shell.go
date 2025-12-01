@@ -35,13 +35,9 @@ func executor() func(s string) {
 		rootCmd := NewRootCmd()
 		args := strings.Fields(s)
 
-		// The shell should not execute the root command's Run function,
-		// which is what starts the shell in the first place.
-		// We find the command and execute it directly.
+		// Find the command and its arguments
 		cmd, subArgs, err := rootCmd.Find(args)
 		if err != nil || cmd == nil {
-			// This will be triggered if the command is not found.
-			// Cobra's default behavior is to print the error, which is fine.
 			rootCmd.SetArgs(args)
 			if err := rootCmd.Execute(); err != nil {
 				// This will catch cobra's "unknown command" error and print it.
@@ -55,8 +51,16 @@ func executor() func(s string) {
 			return
 		}
 
+		// Manually run argument validation before executing.
+		// This prevents cobra's default error handling from re-executing the root command.
+		if err := cmd.ValidateArgs(subArgs); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			fmt.Fprintln(os.Stderr, "")
+			cmd.Help()
+			return
+		}
+
 		// For any other valid command, set its args and execute it.
-		// Using Execute instead of RunE allows cobra to handle argument validation.
 		cmd.SetArgs(subArgs)
 		if err := cmd.Execute(); err != nil {
 			fmt.Fprintln(os.Stderr, err)
