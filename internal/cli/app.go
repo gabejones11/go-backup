@@ -20,6 +20,8 @@ var rootCmd = &cobra.Command{
 	// It's the entry point for the interactive shell.
 	Run: func(cmd *cobra.Command, args []string) {
 		PrintBanner()
+		cmd.Help()
+		fmt.Println("\nEntering interactive shell. Type 'exit' to leave.")
 		RunShell(cmd)
 	},
 }
