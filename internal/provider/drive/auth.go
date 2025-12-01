@@ -16,16 +16,35 @@ import (
 )
 
 const (
-	credentialsFile = "client_secret_17354215146-g6nbg9npk42qhft1rrkdumk8oq35bfat.apps.googleusercontent.com.json"
-	tokenFile       = "token.json"
-	redirectURL     = "http://localhost:8080"
-	oauthState      = "state-token"
+	tokenFile   = "token.json"
+	redirectURL = "http://localhost:8080"
+	oauthState  = "state-token"
 )
+
+// findCredentialsFile finds the client secret file in the current directory.
+func findCredentialsFile() (string, error) {
+	matches, err := filepath.Glob("client_secret_*.json")
+	if err != nil {
+		return "", fmt.Errorf("error finding credentials file: %w", err)
+	}
+	if len(matches) == 0 {
+		return "", fmt.Errorf("no client_secret_*.json file found in the current directory")
+	}
+	if len(matches) > 1 {
+		return "", fmt.Errorf("multiple client_secret_*.json files found, please specify one")
+	}
+	return matches[0], nil
+}
 
 // newDriveService initializes a Google Drive client using OAuth2.
 // On first run, it will prompt you to authorize in the browser and
 // save a token to token.json. On later runs, it reuses that token.
 func newDriveService(ctx context.Context) (*drive.Service, error) {
+	credentialsFile, err := findCredentialsFile()
+	if err != nil {
+		return nil, err
+	}
+
 	b, err := os.ReadFile(credentialsFile)
 	if err != nil {
 		return nil, fmt.Errorf("unable to read client secret file %q: %w", credentialsFile, err)

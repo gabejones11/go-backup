@@ -18,3 +18,4 @@ client_secret_*.json
 
 # macOS specific files
 .DS_Store
+project_findings.md
