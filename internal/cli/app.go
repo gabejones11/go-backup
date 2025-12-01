@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"runtime"
 
-	"github.com/spf13/cobra"
-
 	"github.com/gabejones11/go-cloud-backup-cli/internal/backup"
+	"github.com/gabejones11/go-cloud-backup-cli/internal/logger"
+	"github.com/spf13/cobra"
 )
 
 var version = "1.0.0"
@@ -29,7 +29,7 @@ Common Command Examples:
 	Run: func(cmd *cobra.Command, args []string) {
 		PrintBanner()
 		cmd.Help()
-		fmt.Println("\nEntering interactive shell. Type 'exit' to leave.")
+		logger.Infoln("\nEntering interactive shell. Type 'exit' to leave.")
 		RunShell(cmd)
 	},
 }
@@ -65,11 +65,15 @@ func newBackupCmd() *cobra.Command {
 			}
 			cfg.Concurrency = concurrency
 
-			fmt.Printf("Source directory: %s\n", cfg.SourceDir)
-			fmt.Printf("Backup name     : %s\n", cfg.BackupName)
-			fmt.Printf("Mode            : %s\n", modeString(cfg.DryRun))
-			fmt.Printf("Ignore hidden   : %v\n", cfg.IgnoreHidden)
-			fmt.Printf("Concurrency     : %d workers\n\n", cfg.Concurrency)
+			logger.Infoln("Source directory: %s", cfg.SourceDir)
+			logger.Infoln("Backup name     : %s", cfg.BackupName)
+			if cfg.DryRun {
+				logger.Warning("Mode            : %s", modeString(cfg.DryRun))
+			} else {
+				logger.Infoln("Mode            : %s", modeString(cfg.DryRun))
+			}
+			logger.Infoln("Ignore hidden   : %v", cfg.IgnoreHidden)
+			logger.Infoln("Concurrency     : %d workers\n", cfg.Concurrency)
 
 			return backup.RunBackup(cfg)
 		},
@@ -90,7 +94,7 @@ func newVersionCmd() *cobra.Command {
 		Use:   "version",
 		Short: "Print go-backup version",
 		Run: func(cmd *cobra.Command, args []string) {
-			fmt.Printf("go-backup version %s\n", version)
+			logger.Infoln("go-backup version %s", version)
 		},
 	}
 }

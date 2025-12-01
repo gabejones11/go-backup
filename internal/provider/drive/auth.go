@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/gabejones11/go-cloud-backup-cli/internal/logger"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
 	"google.golang.org/api/drive/v3"
@@ -83,14 +84,14 @@ func getTokenFromWeb(ctx context.Context, config *oauth2.Config) (*oauth2.Token,
 
 	authURL := config.AuthCodeURL(oauthState, oauth2.AccessTypeOffline)
 
-	fmt.Println("------------------------------------------------------------------------")
-	fmt.Println("First-time Google Drive authorization required.")
-	fmt.Println("1) Open the following link in your browser:")
-	fmt.Println()
-	fmt.Println(authURL)
-	fmt.Println()
-	fmt.Println("2) Authorize the application. You will be redirected to", redirectURL, "and the tool will continue automatically.")
-	fmt.Println("------------------------------------------------------------------------")
+	logger.Warning("------------------------------------------------------------------------")
+	logger.Warning("First-time Google Drive authorization required.")
+	logger.Infoln("1) Open the following link in your browser:")
+	logger.Infoln("")
+	logger.Infoln(authURL)
+	logger.Infoln("")
+	logger.Infoln("2) Authorize the application. You will be redirected to %s and the tool will continue automatically.", redirectURL)
+	logger.Warning("------------------------------------------------------------------------")
 
 	codeCh := make(chan string, 1)
 	errCh := make(chan error, 1)
@@ -187,6 +188,6 @@ func saveToken(path string, token *oauth2.Token) error {
 		return fmt.Errorf("unable to encode token to %s: %w", path, err)
 	}
 
-	fmt.Printf("Saved OAuth token to %s\n", path)
+	logger.Success("Saved OAuth token to %s", path)
 	return nil
 }

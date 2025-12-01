@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/gabejones11/go-cloud-backup-cli/internal/logger"
 	"github.com/gabejones11/go-cloud-backup-cli/internal/provider"
 	"github.com/gabejones11/go-cloud-backup-cli/internal/scan"
 	"google.golang.org/api/drive/v3"
@@ -28,7 +29,7 @@ func New(ctx context.Context) (provider.Provider, error) {
 	return &DriveProvider{
 		srv:         srv,
 		folderCache: make(map[string]string),
-	}, nil
+	},
 }
 
 // EnsureRoot ensures there is a top-level folder for this backup name and returns its folder ID.
@@ -73,7 +74,7 @@ func (p *DriveProvider) EnsureRoot(backupName string) (string, error) {
 	p.folderCache[""] = rootID
 	p.mu.Unlock()
 
-	fmt.Printf("[drive] Created root folder %q (id=%s)\n", backupName, rootID)
+	logger.Infoln("[drive] Created root folder %q (id=%s)", backupName, rootID)
 	return rootID, nil
 }
 
@@ -102,7 +103,7 @@ func (p *DriveProvider) UploadFile(remoteRootID string, file scan.FileMeta) erro
 		return fmt.Errorf("drive upload failed for %s: %w", file.RelPath, err)
 	}
 
-	fmt.Printf("[drive] Uploaded %s (%s) → folderID=%s\n",
+	logger.Infoln("[drive] Uploaded %s (%s) → folderID=%s",
 		file.RelPath, scan.HumanSize(file.Size), folderID)
 
 	return nil
@@ -189,7 +190,7 @@ func (p *DriveProvider) findOrCreateFolder(parentID, name string) (string, error
 		return "", fmt.Errorf("error creating folder %q: %w", name, err)
 	}
 
-	fmt.Printf("[drive] Created folder %q (id=%s, parent=%s)\n", name, created.Id, parentID)
+	logger.Infoln("[drive] Created folder %q (id=%s, parent=%s)", name, created.Id, parentID)
 	return created.Id, nil
 }
 

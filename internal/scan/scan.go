@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/gabejones11/go-cloud-backup-cli/internal/logger"
 )
 
 type FileMeta struct {
@@ -24,7 +26,7 @@ func CollectFiles(root string, ignoreHidden bool) ([]FileMeta, int64, error) {
 
 	err = filepath.WalkDir(absRoot, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
-			fmt.Printf("Warning: error accessing %s: %v\n", path, err)
+			logger.Warning("Warning: error accessing %s: %v", path, err)
 			return nil // skip but keep going
 		}
 
@@ -42,7 +44,7 @@ func CollectFiles(root string, ignoreHidden bool) ([]FileMeta, int64, error) {
 
 		info, err := d.Info()
 		if err != nil {
-			fmt.Printf("Warning: could not stat %s: %v\n", path, err)
+			logger.Warning("Warning: could not stat %s: %v", path, err)
 			return nil
 		}
 
@@ -51,7 +53,7 @@ func CollectFiles(root string, ignoreHidden bool) ([]FileMeta, int64, error) {
 		// Compute path *relative to the root*
 		relPath, err := filepath.Rel(absRoot, path)
 		if err != nil {
-			fmt.Printf("Warning: could not compute relative path for %s: %v\n", path, err)
+			logger.Warning("Warning: could not compute relative path for %s: %v", path, err)
 			return nil
 		}
 
